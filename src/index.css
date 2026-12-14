@@ -1,0 +1,54 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+@layer base { body { @apply font-sans antialiased; } h1,h2,h3 { @apply font-head; } html[lang='hi'] h1, html[lang='hi'] h2, html[lang='hi'] h3 { @apply font-serif font-bold; } }
+@layer components {
+  .kicker { @apply text-[11px] font-bold uppercase tracking-[0.14em] text-accent; }
+  .rule-top { @apply border-t-2 border-ink; }
+  .sec-title { @apply flex items-center justify-between border-t-4 border-navy pt-2 mb-4 font-head text-xl font-bold; }
+  .link-u { @apply hover:underline decoration-1 underline-offset-4; }
+  .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-navy text-white hover:bg-navy-700 transition-colors disabled:opacity-50; }
+  .btn-ghost { @apply inline-flex items-center gap-2 px-3 py-1.5 text-sm border border-rule hover:border-navy hover:text-navy transition-colors; }
+}
+@keyframes ticker { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.ticker-track { animation: ticker 40s linear infinite; } .ticker-track:hover { animation-play-state: paused; }
+.article-body img { @apply w-full h-auto rounded-2xl; } .article-body iframe { @apply w-full aspect-video; }
+.article-body blockquote { @apply border-l-4 border-navy font-head italic text-xl; }
+@media print { header, footer, .no-print { display: none !important; } }
+/* Editorial touches */
+.drop-cap > p:first-of-type::first-letter { font-family: 'Playfair Display', 'Noto Serif Devanagari', serif; float: left; font-size: 4.2rem; line-height: .85; padding: .35rem .6rem 0 0; font-weight: 800; color: #0b2a55; }
+html[lang='hi'] .drop-cap > p:first-of-type::first-letter { float: none; font-size: inherit; padding: 0; color: inherit; font-weight: inherit; }
+.article-body figure { @apply my-6; } .article-body figcaption { @apply text-xs text-ink/60 mt-2 not-italic; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .ticker-track, .animate-shimmer, .animate-float, .animate-ping, .animate-pulse { animation: none !important; } }
+::selection { background: #0b2a55; color: #fff; }
+
+/* Stable sticky masthead: avoid scroll-driven height changes that cause header flicker. */
+.news-header { backface-visibility: hidden; }
+.news-header img { backface-visibility: hidden; }
+
+
+/* Compact sticky newsroom header: preserve the original scroll behaviour without
+   animating font sizes/padding on every frame (the previous layout caused flicker). */
+.news-header .header-top { height: 40px; overflow: hidden; transition: height 190ms ease, opacity 160ms ease; }
+.news-header .header-brand-row { min-height: 76px; transition: min-height 190ms ease; }
+@media (min-width: 640px) { .news-header .header-brand-row { min-height: 88px; } }
+.news-header .header-brand-image,
+.news-header .header-brand-text { transform: scale(1); transform-origin: center; transition: transform 190ms ease; }
+.news-header .header-tagline { opacity: 1; transition: opacity 140ms ease; }
+.news-header .header-ticker { height: 38px; transition: height 190ms ease, opacity 160ms ease; }
+.news-header.is-scrolled .header-top { height: 0; opacity: 0; }
+.news-header.is-scrolled .header-brand-row { min-height: 56px; }
+.news-header.is-scrolled .header-brand-image,
+.news-header.is-scrolled .header-brand-text { transform: scale(.82); }
+.news-header.is-scrolled .header-tagline { opacity: 0; height: 0; margin-top: 0; overflow: hidden; }
+.news-header.is-scrolled .header-ticker { height: 0; opacity: 0; }
+.news-header .header-top,
+.news-header .header-ticker,
+.news-header .header-brand-row { will-change: height; }
+@media (prefers-reduced-motion: reduce) {
+  .news-header .header-top,
+  .news-header .header-brand-row,
+  .news-header .header-brand-image,
+  .news-header .header-brand-text,
+  .news-header .header-tagline,
+  .news-header .header-ticker { transition: none !important; }
+}
