@@ -37,7 +37,7 @@ jobs:
             git pull origin main
 
             cat > .env.production <<'EOF'
-            VITE_API_URL=http://45.13.59.233:5086
+            VITE_API_URL=https://api-news.devobyte.in
             VITE_SITE_NAME=The Newsroom
             EOF
 
