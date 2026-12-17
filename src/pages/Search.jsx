@@ -14,7 +14,7 @@ export default function Search() {
   useEffect(() => { const h = setTimeout(() => setDeb(input), 250); return () => clearTimeout(h); }, [input]);
   const cats = useQuery({ queryKey: ['cats', lang], queryFn: () => pub('/categories', { lang }), staleTime: 600000 });
   const sug = useQuery({ queryKey: ['sug', deb, lang], queryFn: () => pub('/search/suggest', { q: deb, lang }), enabled: deb.length >= 2 && deb !== q });
-  const res = useQuery({ queryKey: ['search', q, cat, from, toD, page, lang], queryFn: () => pub('/search', { q, lang, category: cat || undefined, from: from || undefined, to: toD || undefined, page }), enabled: !!q, keepPreviousData: true });
+  const res = useQuery({ queryKey: ['search', q, cat, from, toD, page, lang], queryFn: () => pub('/search', { q, lang, category: cat || undefined, from: from || undefined, to: toD || undefined, page }), enabled: !!q, placeholderData: (previousData) => previousData });
   const set = (o) => { const n = new URLSearchParams(sp); Object.entries(o).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k))); if (!('page' in o)) n.delete('page'); setSp(n); };
   const inp = 'border border-rule bg-white px-3 py-2 text-sm outline-none focus:border-navy';
   return (

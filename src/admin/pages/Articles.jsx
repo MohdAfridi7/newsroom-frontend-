@@ -8,7 +8,7 @@ import { Card, Spinner, Empty, Pill, Pager, inp, btn, btn2, useToast, confirmAsk
 const STATUSES = ['', 'draft', 'pending_review', 'approved', 'scheduled', 'published', 'unpublished', 'archived'];
 export default function Articles() {
   const { can } = useAuth(); const toast = useToast(); const qc = useQueryClient(); const [q, setQ] = useState(''); const [status, setStatus] = useState(''); const [page, setPage] = useState(1);
-  const { data, isLoading } = useQuery({ queryKey: ['articles', q, status, page], queryFn: () => adm.get('/articles', { params: { q, status, page, limit: 15 } }).then((r) => r.data), keepPreviousData: true });
+  const { data, isLoading } = useQuery({ queryKey: ['articles', q, status, page], queryFn: () => adm.get('/articles', { params: { q, status, page, limit: 15 } }).then((r) => r.data), placeholderData: (previousData) => previousData });
   const del = async (a) => { if (!confirmAsk(`Delete "${a.translations.en.title}" permanently?`)) return; try { await adm.delete(`/articles/${a._id}`); toast('Article deleted'); qc.invalidateQueries({ queryKey: ['articles'] }); } catch (e) { toast(errMsg(e), 'err'); } };
   return (
     <div className="space-y-4"><div className="flex items-center justify-between"><h1 className="text-xl font-bold">News articles</h1>{can('article:create') && <Link to="/admin/news/create" className={btn}><Plus size={16} />New article</Link>}</div>

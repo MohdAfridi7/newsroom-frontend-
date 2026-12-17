@@ -13,7 +13,7 @@ export default function Category() {
   const { slug } = useParams(); const { lang, t, to } = useLang(); const [sp, setSp] = useSearchParams();
   const page = +sp.get('page') || 1, sort = sp.get('sort') || 'latest';
   const meta = useQuery({ queryKey: ['cat', slug, lang], queryFn: () => pub(`/categories/${slug}`, { lang }), retry: false });
-  const list = useQuery({ queryKey: ['catlist', slug, lang, page, sort], queryFn: () => pub('/articles', { lang, category: slug, page, limit: 10, sort: sort === 'views' ? 'views' : undefined }), keepPreviousData: true });
+  const list = useQuery({ queryKey: ['catlist', slug, lang, page, sort], queryFn: () => pub('/articles', { lang, category: slug, page, limit: 10, sort: sort === 'views' ? 'views' : undefined }), placeholderData: (previousData) => previousData });
   if (meta.isLoading) return <Loading />; if (meta.isError) return meta.error?.response?.status === 404 ? <NotFound /> : <ErrorBox />;
   const { category, seo, featured, mostRead, relatedCategories } = meta.data; const items = list.data?.items || [];
   const set = (o) => { const n = new URLSearchParams(sp); Object.entries(o).forEach(([k, v]) => (v ? n.set(k, v) : n.delete(k))); setSp(n); window.scrollTo({ top: 0 }); };

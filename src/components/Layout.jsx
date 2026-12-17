@@ -14,11 +14,23 @@ import { NewsletterInline } from './Widgets.jsx';
 const useSite = () => useQuery({ queryKey: ['settings'], queryFn: () => pub('/settings'), staleTime: 600000 });
 const useMenus = () => useQuery({ queryKey: ['menus'], queryFn: () => pub('/menus'), staleTime: 600000 });
 
+const externalMenuUrl = (url = '') => /^(https?:|mailto:|tel:)/i.test(url);
+function MenuDestination({ item, lang, className = '', children }) {
+  const url = item?.url || '';
+  const label = children ?? item?.label?.[lang] ?? item?.label?.en ?? '';
+  const target = item?.newTab ? '_blank' : undefined;
+  const rel = target ? 'noopener noreferrer' : undefined;
+  if (externalMenuUrl(url)) return <a href={url} target={target} rel={rel} className={className}>{label}</a>;
+  const to = /^\/(en|hi)(\/|$)/.test(url) ? url : (url.startsWith('/') ? `/${lang}${url}` : `/${lang}/${url}`);
+  return <Link to={to} target={target} rel={rel} className={className}>{label}</Link>;
+}
+
+
 function Ticker() {
   const { lang, t } = useLang();
   const { data } = useQuery({ queryKey: ['breaking', lang], queryFn: () => pub('/breaking', { lang }), refetchInterval: 60000 });
   const items = data?.items || []; if (!items.length) return null;
-  const row = (k) => items.map((b) => <span key={k + b.id} className="mx-8 inline-flex items-center gap-8">{b.url ? <Link to={b.url.startsWith('http') ? '#' : b.url} onClick={(e) => { if (b.url.startsWith('http')) { e.preventDefault(); window.open(b.url, '_blank', 'noopener'); } }} className="hover:underline">{b.text}</Link> : b.text}<span className="text-white/40">◆</span></span>);
+  const row = (k) => items.map((b) => <span key={k + b.id} className="mx-8 inline-flex items-center gap-8">{b.url ? (/^https?:\/\//i.test(b.url) ? <a href={b.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{b.text}</a> : <Link to={b.url} className="hover:underline">{b.text}</Link>) : b.text}<span className="text-white/40">◆</span></span>);
   return (
     <div className="bg-accent text-white text-sm flex items-center overflow-hidden" role="region" aria-label={t('breaking')}>
       <span className="bg-ink px-3 py-2 font-bold uppercase tracking-wider text-xs shrink-0 z-10 flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-accent animate-ping absolute opacity-75" /><span className="w-2 h-2 rounded-full bg-accent relative" />{t('breaking')}</span>
@@ -41,16 +53,49 @@ function LangSwitch() {
 export function Header() {
   const { lang, t, to, fmtDate } = useLang(); const nav = useNavigate(); const [q, setQ] = useState(''); const [open, setOpen] = useState(false); const [scrolled, setScrolled] = useState(false);
   const menus = useMenus(); const site = useSite(); const loc = useLocation();
-  useEffect(() => {
-    let compact = window.scrollY > 90;
-    setScrolled(compact);
-    const handleScroll = () => {
-      const next = window.scrollY > 90;
-      if (next !== compact) { compact = next; setScrolled(next); }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+
+
+useEffect(() => {
+  const COMPACT_AT = 180;
+  const EXPAND_AT = 20;
+
+  let compact = window.scrollY >= COMPACT_AT;
+  let frameId = null;
+
+  setScrolled(compact);
+
+  const handleScroll = () => {
+    if (frameId !== null) return;
+
+    frameId = window.requestAnimationFrame(() => {
+      frameId = null;
+
+      const currentY = window.scrollY;
+
+      if (!compact && currentY >= COMPACT_AT) {
+        compact = true;
+        setScrolled(true);
+      } else if (compact && currentY <= EXPAND_AT) {
+        compact = false;
+        setScrolled(false);
+      }
+    });
+  };
+
+  window.addEventListener("scroll", handleScroll, {
+    passive: true,
+  });
+
+  return () => {
+    window.removeEventListener("scroll", handleScroll);
+
+    if (frameId !== null) {
+      window.cancelAnimationFrame(frameId);
+    }
+  };
+}, []);
+
+
   useEffect(() => setOpen(false), [loc.pathname]);
   const items = menus.data?.menus?.header || []; const s = site.data?.site || {}; const name = s.name?.[lang] || 'The Newsroom';
   const submit = (e) => { e.preventDefault(); if (q.trim()) { nav(to(`/search?q=${encodeURIComponent(q.trim())}`)); setOpen(false); } };
@@ -74,12 +119,25 @@ export function Header() {
       </div>
       <nav className="border-y-2 border-ink/90 hidden lg:block" aria-label="Main"><ul className="max-w-7xl mx-auto px-4 flex justify-center gap-7 text-[13px] font-semibold uppercase tracking-wide overflow-x-auto">
         {[{ url: '', label: { en: t('home'), hi: t('home') } }, ...items].map((m, i) => (
-          <li key={i}><NavLink end={!m.url} to={link(m)} className={({ isActive }) => `relative block py-2.5 whitespace-nowrap transition-colors ${isActive ? 'text-accent' : 'hover:text-navy'}`}>
-            {({ isActive }) => <>{m.label?.[lang] || m.label?.en}{isActive && <motion.span className="absolute left-0 right-0 -bottom-[2px] h-[3px] bg-accent" />}</>}</NavLink></li>))}
+          <li key={i}>
+            {m.children?.length ? <details className="relative">
+              <summary className="list-none cursor-pointer py-2.5 whitespace-nowrap hover:text-navy">{m.label?.[lang] || m.label?.en}</summary>
+              <ul className="absolute left-0 top-full z-50 min-w-48 bg-white shadow-xl border border-rule py-2 normal-case tracking-normal">
+                {m.children.map((child, j) => <li key={j}><MenuDestination item={child} lang={lang} className="block px-4 py-2 hover:bg-paper hover:text-navy" /></li>)}
+              </ul>
+            </details> : externalMenuUrl(m.url) ?
+              <MenuDestination item={m} lang={lang} className="relative block py-2.5 whitespace-nowrap transition-colors hover:text-navy" /> :
+              <NavLink end={!m.url} to={link(m)} target={m.newTab ? '_blank' : undefined} rel={m.newTab ? 'noopener noreferrer' : undefined} className={({ isActive }) => `relative block py-2.5 whitespace-nowrap transition-colors ${isActive ? 'text-accent' : 'hover:text-navy'}`}>
+                {({ isActive }) => <>{m.label?.[lang] || m.label?.en}{isActive && <motion.span className="absolute left-0 right-0 -bottom-[2px] h-[3px] bg-accent" />}</>}
+              </NavLink>}
+          </li>))}
       </ul></nav>
       <AnimatePresence>{open && <motion.nav key="drawer" className="lg:hidden border-t border-rule bg-paper overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }} aria-label="Mobile">
         <form onSubmit={submit} className="p-3 border-b border-rule flex" role="search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('searchPlaceholder')} aria-label={t('search')} className="flex-1 border border-rule px-3 py-2 text-sm" /><button className="btn" aria-label={t('search')}><Search size={16} /></button></form>
-        <ul className="max-h-[60vh] overflow-auto">{[{ url: '', label: { en: t('home'), hi: t('home') } }, ...items].map((m, i) => <li key={i}><Link to={link(m)} className="block px-4 py-3 border-b border-rule font-semibold">{m.label?.[lang] || m.label?.en}</Link></li>)}<li className="p-3 bg-navy-900"><LangSwitch /></li></ul>
+        <ul className="max-h-[60vh] overflow-auto">{[{ url: '', label: { en: t('home'), hi: t('home') } }, ...items].map((m, i) => <li key={i} className="border-b border-rule">
+          {m.children?.length ? <details><summary className="px-4 py-3 font-semibold cursor-pointer">{m.label?.[lang] || m.label?.en}</summary><ul className="bg-white/60">{m.children.map((child, j) => <li key={j}><MenuDestination item={child} lang={lang} className="block px-7 py-2.5 text-sm" /></li>)}</ul></details> :
+            <MenuDestination item={m} lang={lang} className="block px-4 py-3 font-semibold" />}
+        </li>)}<li className="p-3 bg-navy-900"><LangSwitch /></li></ul>
       </motion.nav>}</AnimatePresence>
       <div className="header-ticker overflow-hidden"><Ticker /></div>
     </header>
@@ -87,7 +145,7 @@ export function Header() {
 }
 export function Footer() {
   const { lang, t, to } = useLang(); const menus = useMenus().data?.menus || {}; const s = useSite().data?.site || {}; const name = s.name?.[lang] || 'The Newsroom';
-  const col = (title, items) => items?.length > 0 && <nav aria-label={title}><h3 className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-gold mb-4">{title}</h3><ul className="space-y-2.5 text-sm">{items.map((m, i) => <li key={i}><Link className="text-white/70 hover:text-white hover:pl-1 transition-all inline-block" to={`/${lang}${m.url}`}>{m.label?.[lang] || m.label?.en}</Link></li>)}</ul></nav>;
+  const col = (title, items) => items?.length > 0 && <nav aria-label={title}><h3 className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-gold mb-4">{title}</h3><ul className="space-y-2.5 text-sm">{items.map((m, i) => <li key={i}><MenuDestination item={m} lang={lang} className="text-white/70 hover:text-white hover:pl-1 transition-all inline-block" /></li>)}</ul></nav>;
   return (
     <footer className="bg-navy-900 text-white/80 mt-16 relative overflow-hidden">
       <div className="h-1 bg-gradient-to-r from-accent via-gold to-navy-700 bg-[length:200%_100%] animate-shimmer" />

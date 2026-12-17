@@ -45,6 +45,20 @@ export default function Article() {
   const id = q.data?.article?.id;
   useEffect(() => { if (id) { const k = 'v_' + id; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { /* ignore */ } api.post(`/public/articles/${id}/view`).catch(() => {}); } }, [id]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [slug]);
+  useEffect(() => {
+    const fallback = q.data?.article?.image?.fallback;
+    const container = document.querySelector('.article-body');
+    if (!fallback || !container) return undefined;
+    const images = [...container.querySelectorAll('img')];
+    const handleError = (event) => {
+      if (event.currentTarget.src !== fallback) {
+        event.currentTarget.removeAttribute('srcset');
+        event.currentTarget.src = fallback;
+      }
+    };
+    images.forEach((img) => img.addEventListener('error', handleError));
+    return () => images.forEach((img) => img.removeEventListener('error', handleError));
+  }, [q.data?.article?.content, q.data?.article?.image?.fallback]);
   if (q.isLoading) return <Loading />;
   if (q.isError) { const r = q.error?.response; if (r?.data?.code === 'TRANSLATION_UNAVAILABLE') return <Unavailable err={q.error} />; return r?.status === 404 ? <NotFound /> : <ErrorBox />; }
   const { article: a, seo, related, prev, next } = q.data; const url = seo.canonical;

@@ -26,6 +26,9 @@ export default function Seo({ seo }) {
       <meta property="og:type" content={og.type} /><meta property="og:title" content={og.title} /><meta property="og:description" content={og.description} />
       <meta property="og:url" content={og.url} /><meta property="og:site_name" content={og.siteName} /><meta property="og:locale" content={og.locale} />
       {og.image && <meta property="og:image" content={og.image} />}
+      {og.imageMeta?.width && <meta property="og:image:width" content={String(og.imageMeta.width)} />}
+      {og.imageMeta?.height && <meta property="og:image:height" content={String(og.imageMeta.height)} />}
+      {og.imageMeta?.alt && <meta property="og:image:alt" content={og.imageMeta.alt} />}
       <meta name="twitter:card" content={twitter.card} /><meta name="twitter:title" content={twitter.title} /><meta name="twitter:description" content={twitter.description} />
       {twitter.image && <meta name="twitter:image" content={twitter.image} />}
       {seo.article?.publishedTime && <meta property="article:published_time" content={seo.article.publishedTime} />}

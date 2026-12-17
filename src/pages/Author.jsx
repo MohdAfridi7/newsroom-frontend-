@@ -10,7 +10,7 @@ import { Loading, ErrorBox, NotFound, Wrap } from '../components/Status.jsx';
 export default function Author() {
   const { slug } = useParams(); const { lang, t } = useLang(); const [sp, setSp] = useSearchParams(); const page = +sp.get('page') || 1;
   const m = useQuery({ queryKey: ['author', slug, lang], queryFn: () => pub(`/authors/${slug}`, { lang }), retry: false });
-  const l = useQuery({ queryKey: ['authorlist', slug, lang, page], queryFn: () => pub('/articles', { lang, author: slug, page, limit: 8 }), keepPreviousData: true });
+  const l = useQuery({ queryKey: ['authorlist', slug, lang, page], queryFn: () => pub('/articles', { lang, author: slug, page, limit: 8 }), placeholderData: (previousData) => previousData });
   if (m.isLoading) return <Loading />; if (m.isError) return m.error?.response?.status === 404 ? <NotFound /> : <ErrorBox />;
   const { author: a, seo } = m.data;
   return (
